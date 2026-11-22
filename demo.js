@@ -97,7 +97,7 @@
     const aba = abaAtual();
     if (aba.tipo === "portal") {
       const img = await carregar(PORTAL.src);
-      const y = rolagemPortal();
+      const y = ev.rolagem ?? rolagemPortal();
       ctx.drawImage(img, 0, y, PORTAL.w, VP.height, 0, 0, PORTAL.w, VP.height);
       if (y > 0) ctx.drawImage(img, 0, 0, PORTAL.w, PORTAL.cabecalho, 0, 0, PORTAL.w, PORTAL.cabecalho);
       ctx.fillStyle = "#f1f1f1";
@@ -151,7 +151,9 @@
   }
 
   const abaAtual = () => s.abas.find((a) => a.id === s.aba);
-  const rolagemPortal = () => { const sc = $(".pg-scroll", paginaEl); return sc ? Math.round(sc.scrollTop / escala) : 0; };
+  const fracaoPortal = (sc) => { const max = sc.scrollHeight - sc.clientHeight; return max > 0 ? Math.min(1, sc.scrollTop / max) : 0; };
+  const rolagemPortal = () => { const sc = $(".pg-scroll", paginaEl); return sc ? Math.round(fracaoPortal(sc) * (PORTAL.h - VP.height)) : 0; };
+  const celular = () => window.innerWidth < 700;
 
   function abrirAba(aba) {
     if (!s.abas.some((a) => a.id === aba.id)) s.abas.push(aba);
@@ -197,7 +199,7 @@
       if (!s.painel) return { n: 1, alvo: "[data-ext]", lado: "baixo", titulo: "Abra a extensão do DocAju", texto: "Clique no ícone do caju, ao lado da barra de endereço. O painel da extensão abre à direita da página." };
       if (!s.gravando && !s.passos.length) return { n: 2, alvo: "[data-ext-captura]", lado: "esquerda", titulo: "Inicie a captura", texto: "A partir daqui, cada clique, digitação e rolagem no site vira um passo do manual, com a captura da tela." };
       if (!s.gravando) return { n: 8, alvo: "[data-ext-enviar]", lado: "esquerda", titulo: "Envie os passos ao DocAju", texto: "Confira os cartões no painel, se quiser editar ou excluir algum, e clique em Enviar passos para o DocAju." };
-      if (a.tipo === "portal") return { n: 3, alvo: "[data-alvo='sigaa']", lado: "direita", titulo: "Clique em Acadêmico (SIGAA)", texto: "Repare no painel: a rolagem até aqui virou um único passo. Agora clique no link do SIGAA.", foraTitulo: "Role até o rodapé do portal", fora: "O link do SIGAA fica na seção Sistemas, no fim da página. Use a roda do mouse, o touchpad ou a barra de rolagem." };
+      if (a.tipo === "portal") return { n: 3, alvo: "[data-alvo='sigaa']", lado: "direita", titulo: "Clique em Acadêmico (SIGAA)", texto: "Repare no painel: a rolagem até aqui virou um único passo. Agora clique no link do SIGAA.", foraTitulo: "Role até o rodapé do portal", fora: celular() ? "O link do SIGAA fica na seção Sistemas, no fim da página. Deslize o dedo sobre a página do portal para rolar." : "O link do SIGAA fica na seção Sistemas, no fim da página. Use a roda do mouse, o touchpad ou a barra de rolagem." };
       if (a.tipo === "sigaa") {
         if (s.fimRoteiro) return { n: 7, alvo: "[data-ext-captura]", lado: "esquerda", titulo: "Finalize a captura", texto: "O roteiro terminou. Clique em Finalizar Captura para encerrar a gravação." };
         if (!s.passos.some((p) => p.event.type === "input" && !p.event.isSensitive)) return { n: 4, alvo: ".pg-campo[data-campo='usuario']", lado: "direita", titulo: "Digite um usuário", texto: "Clique no campo Usuário e digite qualquer login de exemplo. O DocAju registra o clique e o texto digitado." };
@@ -241,6 +243,11 @@
   }
 
   let rolouPara = "";
+  let rolouJanela = "";
+  let chaveJanela = "";
+  let chaveDesde = 0;
+  let interagiu = false;
+  root.addEventListener("pointerdown", () => { interagiu = true; }, true);
   let ultimoFoco = "";
   let ultimaPosicao = "";
 
@@ -252,9 +259,12 @@
     const r = alvo.getBoundingClientRect();
     const clip = areaVisivel(alvo);
     const visivel = r.bottom > clip.top + 6 && r.top < clip.bottom - 6 && r.right > clip.left + 2 && r.left < clip.right - 2;
-    if (!visivel && rolouPara !== d.alvo && alvo.closest(".painel__conteudo")) {
+    const suave = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+    const conteiner = alvo.closest(".painel__conteudo") || (interagiu && s.etapa === 3 ? alvo.closest(".app") : null);
+    if (!visivel && rolouPara !== d.alvo && conteiner) {
       rolouPara = d.alvo;
-      alvo.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      const rc = conteiner.getBoundingClientRect();
+      conteiner.scrollBy({ top: r.top - rc.top - Math.max(16, (rc.height - r.height) / 2), behavior: suave });
     }
     let ancora = r, lado = d.lado, titulo = d.titulo, texto = d.texto;
     if (!visivel) {
@@ -310,6 +320,18 @@
       dicaEl.dataset.lado = lado;
       dicaEl.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
     }
+    const chave = `${s.etapa}|${d.alvo}|${titulo}`;
+    if (chave !== chaveJanela) { chaveJanela = chave; chaveDesde = performance.now(); }
+    if (interagiu && celular() && chave !== rolouJanela && performance.now() - chaveDesde > 320) {
+      rolouJanela = chave;
+      const topo = Math.min(ancora.top, base.top + y), fundo = Math.max(ancora.bottom, base.top + y + h);
+      const nav = 76;
+      if (topo < nav || fundo > innerHeight - 12) {
+        const livre = innerHeight - nav;
+        const delta = fundo - topo < livre - 24 ? (topo + fundo) / 2 - (nav + livre / 2) : topo - nav - 12;
+        window.scrollBy({ top: delta, behavior: suave });
+      }
+    }
   }
 
   let simVisivel = true;
@@ -343,7 +365,8 @@
     fimEl.querySelector("[data-fim-texto]").textContent = s.fim;
     const caixa = fimEl.querySelector(".sim-fim__caixa");
     const r = caixa.getBoundingClientRect();
-    if (r.top < 0 || r.bottom > innerHeight) caixa.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    const nav = (document.querySelector(".nav, header")?.getBoundingClientRect().bottom || 0) + 8;
+    if (r.top < nav || r.bottom > innerHeight - 8) window.scrollBy({ top: r.top - nav - Math.max(0, (innerHeight - nav - r.height) / 2), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     fimEl.querySelector("[data-sim-reiniciar]").focus({ preventScroll: true });
   }
 
@@ -554,14 +577,14 @@
     </div>`;
   }
 
-  function medirEscala() {
+  function medirEscala(ajustar) {
     const w = paginaEl.clientWidth;
-    escala = Math.max(w / VP.width, window.innerWidth < 700 ? 0.42 : 0.3);
+    escala = ajustar && celular() ? w / VP.width : Math.max(w / VP.width, celular() ? 0.42 : 0.3);
     root.style.setProperty("--esc", escala);
   }
 
   function montarPortal() {
-    medirEscala();
+    medirEscala(true);
     const alturaVisivel = VP.height * escala;
     paginaEl.innerHTML = `<div class="pg-scroll" tabindex="0" aria-label="Página do Portal UFS">
       <div class="pg-cab" style="height:${PORTAL.cabecalho * escala}px;background-image:url(${PORTAL.src});background-size:${PORTAL.w * escala}px auto;width:${PORTAL.w * escala}px"></div>
@@ -572,13 +595,13 @@
     </div>`;
     paginaEl.style.setProperty("--altura-pagina", `${alturaVisivel}px`);
     const sc = $(".pg-scroll", paginaEl);
-    if (s.portalY) { ignorarRolagemAte = performance.now() + 250; sc.scrollTop = s.portalY * escala; }
+    if (s.portalFracao) { ignorarRolagemAte = performance.now() + 250; sc.scrollTop = s.portalFracao * (sc.scrollHeight - sc.clientHeight); }
     sc.addEventListener("scroll", () => {
-      s.portalY = sc.scrollTop / escala;
+      s.portalFracao = fracaoPortal(sc);
       if (performance.now() < ignorarRolagemAte) return;
       clearTimeout(timerRolagem);
       timerRolagem = setTimeout(() => {
-        const y = Math.round(sc.scrollTop / escala);
+        const y = rolagemPortal();
         const anterior = s.ultimaRolagem ?? 0;
         s.ultimaRolagem = y;
         registrar({ type: "scroll", scrollX: Math.round(sc.scrollLeft / escala), scrollY: y, anterior });
@@ -595,11 +618,11 @@
         <input class="pg-campo" data-campo="usuario" style="${campo("usuario")}" value="${esc(s.sigaa.usuario)}" autocomplete="off" spellcheck="false" aria-label="Usuário">
         <input class="pg-campo" data-campo="senha" type="password" style="${campo("senha")}" value="${esc(s.sigaa.senha)}" autocomplete="new-password" aria-label="Senha">
         <button type="button" class="pg-alvo pg-alvo--entrar${s.gravando && !s.fimRoteiro ? " is-guia" : ""}" data-alvo="entrar" style="${campo("entrar")}" aria-label="Entrar"></button>
-        ${s.fimRoteiro ? `<div class="pg-fim"><p><strong>Fim do roteiro.</strong> No uso real, o SIGAA abriria a sua área. Agora finalize a captura no painel do DocAju.</p></div>` : ""}
       </div>
-    </div>`;
+    </div>
+    ${s.fimRoteiro ? `<div class="pg-fim"><p><strong>Fim do roteiro.</strong> No uso real, o SIGAA abriria a sua área. Agora finalize a captura no painel do DocAju.</p></div>` : ""}`;
     const sc = $(".pg-scroll", paginaEl);
-    if (window.innerWidth < 700) sc.scrollLeft = (CAMPOS.usuario.x - 140) * escala;
+    if (celular()) sc.scrollLeft = (CAMPOS.usuario.x - 140) * escala;
   }
 
   function cartaoExtensao(p, i) {
@@ -633,6 +656,7 @@
         <div class="ext-lista">${s.passos.length ? s.passos.map(cartaoExtensao).join("") : `<img src="assets/demo/sem-captura.png" alt="Inicie a captura e interaja com a tela para gravar suas ações" class="ext-vazio">`}</div>
       </div>`;
     if (novo) {
+      rolouPara = "";
       const el = painelEl.querySelector(`[data-ext-passo="${novo}"]`);
       el?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     }
@@ -652,7 +676,7 @@
     const r = paginaEl.getBoundingClientRect();
     if (e.clientX === 0 && e.clientY === 0) return { x: Math.round(area.x + area.w / 2), y: Math.round(area.y + area.h / 2) };
     const sc = $(".pg-scroll", paginaEl);
-    return { x: Math.round((e.clientX - r.left + sc.scrollLeft) / escala), y: Math.round((e.clientY - r.top) / escala) };
+    return { x: Math.round((e.clientX - r.left + sc.scrollLeft) / escala), y: Math.round((e.clientY - r.top + sc.scrollTop) / escala) };
   }
 
   function lerFormulario() {
@@ -892,7 +916,7 @@
       s.painel = !s.painel; render(); return;
     }
     if (t.matches("[data-fechar-painel]")) { s.painel = false; render(); return; }
-    if (t.matches("[data-sim-reiniciar]")) { rolouPara = ""; clearTimeout(timerEditor); clearTimeout(timerRolagem); clearTimeout(timerInput); inputPendente = null; s = inicial(); ultimaAssinatura = ""; render(); return; }
+    if (t.matches("[data-sim-reiniciar]")) { rolouPara = ""; rolouJanela = ""; clearTimeout(timerEditor); clearTimeout(timerRolagem); clearTimeout(timerInput); inputPendente = null; s = inicial(); ultimaAssinatura = ""; render(); return; }
     if (t.matches("[data-abrir-portal]")) { abrirAba({ id: abaAtual().id, titulo: PORTAL.titulo, url: PORTAL.url, tipo: "portal" }); return; }
 
     if (t.matches("[data-ext-captura]")) {
@@ -926,7 +950,8 @@
 
     if (t.matches("[data-alvo='sigaa']")) {
       const pos = posicaoClique(e, t, LINK_SIGAA);
-      await registrar({ type: "click", x: pos.x, y: pos.y, viewport: VP, element: { tagName: "a", text: "Acadêmico (SIGAA)" } });
+      const fatia = Math.max(0, Math.min(PORTAL.h - VP.height, pos.y - PORTAL.cabecalho - 20, Math.max(rolagemPortal(), pos.y - VP.height + 60)));
+      await registrar({ type: "click", x: pos.x, y: pos.y - fatia, rolagem: fatia, viewport: VP, element: { tagName: "a", text: "Acadêmico (SIGAA)" } });
       setTimeout(() => abrirAba({ id: "sigaa", titulo: SIGAA.titulo, url: SIGAA.url, tipo: "sigaa" }), 220);
       return;
     }
