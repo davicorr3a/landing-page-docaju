@@ -28,6 +28,8 @@
         <a href="#objetivo">Objetivo</a>
         <a href="#diferencial">Diferencial</a>
         <a href="#funcionalidades">Funcionalidades</a>
+        <a href="#demonstracao">Demonstração</a>
+        <a href="#exemplos">Exemplos</a>
         <a href="#pitch">Pitch</a>
         <a href="#equipe">Equipe</a>
         <a href="#contato">Contato</a>
@@ -42,6 +44,8 @@
       <a href="#objetivo">Objetivo</a>
       <a href="#diferencial">Diferencial</a>
       <a href="#funcionalidades">Funcionalidades</a>
+      <a href="#demonstracao">Demonstração</a>
+      <a href="#exemplos">Exemplos</a>
       <a href="#pitch">Pitch</a>
       <a href="#equipe">Equipe</a>
       <a href="#contato">Contato</a>
@@ -315,6 +319,72 @@
       </div>
     </section>
 
+
+    <section class="section demo-secao" id="demonstracao">
+      <div class="container">
+        <div class="demo-secao__head">
+          <div>
+            <p class="eyebrow reveal">Demonstração</p>
+            <h2 class="h2 reveal" style="--i:1">Crie um manual agora mesmo.</h2>
+          </div>
+          <p class="demo-secao__lead reveal" style="--i:2">
+            Uma simulação do DocAju com o mesmo fluxo da ferramenta. O texto de cada passo, o marcador do clique,
+            o aviso de dados sensíveis e os arquivos exportados são gerados como no sistema, sobre páginas reais do Portal UFS.
+          </p>
+        </div>
+        <ol class="sim-etapas reveal" style="--i:3" data-sim-etapas>
+          <li data-etapa="1"><span>1</span>Criar o manual</li>
+          <li data-etapa="2"><span>2</span>Gravar no navegador</li>
+          <li data-etapa="3"><span>3</span>Revisar os passos</li>
+          <li data-etapa="4"><span>4</span>Exportar</li>
+        </ol>
+      </div>
+      <div class="container sim-container">
+        <div class="sim reveal" style="--i:2" data-sim>
+          <div class="sim-guia">
+            <span class="sim-guia__ponto" aria-hidden="true"></span>
+            <p class="sim-guia__texto" data-guia aria-live="polite"></p>
+            <button type="button" class="sim-guia__reiniciar" data-sim-reiniciar>Recomeçar</button>
+          </div>
+          <div class="chrome">
+            <div class="chrome__abas" data-abas></div>
+            <div class="chrome__barra">
+              <span class="chrome__nav" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg width="16" height="16" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                <svg width="16" height="16" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <div class="chrome__url" data-url></div>
+              <button type="button" class="chrome__ext" data-ext aria-label="DocAju - Gerador de Manuais" title="DocAju - Gerador de Manuais">
+                <img src="assets/brand/docaju-mark.png" alt="" width="20" height="20">
+              </button>
+            </div>
+            <div class="chrome__corpo">
+              <div class="chrome__pagina" data-pagina></div>
+              <aside class="painel" data-painel aria-label="Painel da extensão DocAju" hidden></aside>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section exemplos" id="exemplos">
+      <div class="container">
+        <div class="exemplos__head">
+          <div>
+            <p class="eyebrow reveal">Exemplos</p>
+            <h2 class="h2 reveal" style="--i:1">Manuais feitos com o DocAju.</h2>
+          </div>
+          <p class="exemplos__lead reveal" style="--i:2">
+            Três manuais gravados no Portal UFS, revisados no editor e exportados pela própria ferramenta.
+            Leia no navegador ou baixe os arquivos gerados pelo DocAju.
+          </p>
+        </div>
+        <div class="ex-grid" data-exemplos></div>
+      </div>
+      <dialog class="leitor" data-leitor aria-labelledby="leitor-titulo"></dialog>
+    </section>
+
     <section class="section pitch" id="pitch">
       <div class="container pitch__inner">
         <p class="eyebrow eyebrow--light reveal">Pitch</p>
@@ -406,5 +476,8 @@
   </footer>
 
   <script src="main.js" defer></script>
+  <script src="manuais.js" defer></script>
+  <script src="exemplos.js" defer></script>
+  <script src="demo.js" defer></script>
 </body>
 </html>
